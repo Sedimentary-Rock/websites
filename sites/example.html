@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Iansui&display=swap" rel="stylesheet">
+    <style>
+        :root {--main-color: #000000; --rt-only-color: transparent;}
+        button {font-family: 'Iansui', sans-serif; color: var(--main-color);}
+        p {font-family: 'Iansui', sans-serif; font-size: 40px; color: var(--main-color);}
+        rt {font-size: 14px; color: var(--main-color);}
+        ruby#rt-only {color: var(--rt-only-color);}
+        ruby#rt-only rt {color: var(--main-color);}
+    </style>
+</head>
+
+<body>
+    <div>
+        <button onclick="copyFullText()">複製完整文字</button>
+        <button onclick="copyHanjiText()">複製漢字</button>
+        <button onclick="copyTailoText()">複製臺羅</button>
+    </div>
+    <div>
+        <p><ruby>完<rt>uân</rt></ruby><ruby id="rt-only">‌<rt>-</rt></ruby><ruby>整<rt>tsíng</rt></ruby><ruby>文<rt>bûn</rt></ruby><ruby id="rt-only">‌<rt>-</rt></ruby><ruby>字<rt>jī</rt></ruby></p>
+    </div>
+    <script>
+        function copyFullText() {
+            const fullText = `完整文字`;
+            navigator.clipboard.writeText(fullText);
+        }
+        function copyHanjiText() {
+            const hanjiText = `漢字`;
+            navigator.clipboard.writeText(hanjiText);
+        }
+        function copyTailoText() {
+            const tailoText = `臺羅`;
+            navigator.clipboard.writeText(tailoText);
+        }
+    </script>
+</body>
+
+</html>
