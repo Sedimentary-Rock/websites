@@ -1,25 +1,130 @@
-﻿<!DOCTYPE html>
-<html>
 
+<!DOCTYPE html>
+<html lang="zh-TW">
 <head>
-    <meta charset="utf-8">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Iansui&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>網站頁面列表</title>
+
     <style>
-        :root {--main-color: #000000; --rt-only-color: transparent;}
-        button {font-family: 'Iansui', sans-serif; color: var(--main-color);}
-        p {font-family: 'Iansui', sans-serif; font-size: 40px; color: var(--main-color);}
-        rt {font-size: 14px; color: var(--main-color);}
-        ruby#rt-only {color: var(--rt-only-color);}
-        ruby#rt-only rt {color: var(--main-color);}
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 0 20px;
+            background: #f5f5f5;
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        #site-list a {
+            color: #1677cc;
+            text-decoration: none;
+            font-size: 18px;
+        }
+
+        #site-list a:hover {
+            text-decoration: underline;
+        }
+
+        #status {
+            color: #777;
+            font-size: 14px;
+        }
     </style>
 </head>
 
 <body>
-    <div>
-        <p><a href="./sites/example.html">ex</a></p>
-    </div>
-</body>
 
+    <h1>網站頁面列表</h1>
+
+    <p id="status">正在讀取頁面...</p>
+
+    <div id="site-list"></div>
+
+    <script>
+        // ===== 修改這裡 =====
+
+        const username = "Sedimentary-Rock";
+        const repository = "websites";
+        const branch = "main";
+
+        // ====================
+
+        async function updateList() {
+
+            const apiURL =
+                `https://api.github.com/repos/${username}/${repository}/contents/sites?ref=${branch}`;
+
+            const list = document.getElementById("site-list");
+            const status = document.getElementById("status");
+
+            try {
+
+                const response = await fetch(apiURL);
+
+                if (!response.ok) {
+                    throw new Error("無法讀取 GitHub 資料");
+                }
+
+                const files = await response.json();
+
+                // 只留下 HTML 檔案
+                const htmlFiles = files
+                    .filter(file =>
+                        file.type === "file" &&
+                        file.name.toLowerCase().endsWith(".html")
+                    )
+                    .sort((a, b) =>
+                        a.name.localeCompare(
+                            b.name,
+                            undefined,
+                            { numeric: true }
+                        )
+                    );
+
+                list.innerHTML = "";
+
+                if (htmlFiles.length === 0) {
+                    status.textContent = "目前沒有 HTML 頁面。";
+                    return;
+                }
+
+                htmlFiles.forEach(file => {
+
+                    const p = document.createElement("p");
+                    const a = document.createElement("a");
+
+                    a.href = "./sites/" +
+                        encodeURIComponent(file.name);
+
+                    a.textContent = file.name.replace(/\.html$/i, "");
+
+                    p.appendChild(a);
+                    list.appendChild(p);
+
+                });
+
+                status.textContent =
+                    `目前共有 ${htmlFiles.length} 個頁面`;
+
+            } catch (error) {
+
+                status.textContent =
+                    "讀取失敗：" + error.message;
+
+            }
+        }
+
+        // 頁面載入時執行
+        updateList();
+
+        // 每 60 秒重新讀取一次
+        setInterval(updateList, 60000);
+
+    </script>
+
+</body>
 </html>
