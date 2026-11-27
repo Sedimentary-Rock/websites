@@ -1,0 +1,31 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Iansui&display=swap');
+
+:root {
+    --main-color: #000000;
+    --rt-only-color: transparent;
+}
+
+button {
+    font-family: "Iansui", serif;
+    color: var(--main-color);
+}
+
+p {
+    font-family: "Iansui", serif;
+    font-size: 40px;
+    line-height: 2.4;
+}
+
+rt {
+    font-size: 14px;
+    color: var(--main-color);
+}
+
+ruby#rt-only {
+    color: var(--rt-only-color);
+}
+
+ruby#rt-only rt {
+    color: var(--main-color);
+}
