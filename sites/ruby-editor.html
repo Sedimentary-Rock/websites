@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Ruby 編輯器</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <form autocomplete="off">
+    <table border="1" cellpadding="8" cellspacing="0">
+      <thead>
+        <tr>
+          <th>Ruby-Main</th>
+          <th>Ruby-Text</th>
+          <th>Preview</th>
+        </tr>
+      </thead>
+      <tbody id="rows">
+        <tr>
+          <td><input type="text" class="ruby-main" placeholder="ruby main"></td>
+          <td><input type="text" class="ruby-text" placeholder="ruby text"></td>
+          <td class="preview">
+            <p></p>
+          </td>
+        </tr>
+        <tr>
+          <td><input type="text" class="ruby-main" placeholder="ruby main"></td>
+          <td><input type="text" class="ruby-text" placeholder="ruby text"></td>
+          <td class="preview">
+            <p></p>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <br>
+    <button type="button" id="download-html">Download HTML</button>
+    <button type="button" id="download-aegisub">Download Aegisub TXT</button>
+  </form>
+
+  <!-- 表格操作 -->
+  <script>
+    (() => {
+      const tbody = document.getElementById("rows");
+
+      function addRow() {
+        const newRow = tbody.lastElementChild.cloneNode(true);
+        newRow.querySelectorAll("input").forEach(input => input.value = "");
+        newRow.querySelector(".preview p").innerHTML = "";
+        tbody.appendChild(newRow);
+        newRow.querySelector(".ruby-main").focus();
+      }
+
+      tbody.addEventListener("keydown", event => {
+        if (event.key !== "Tab") return;
+        if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
+
+        const lastInput = tbody.lastElementChild.querySelector(".ruby-text");
+        if (event.target === lastInput) {
+          event.preventDefault();
+          addRow();
+        }
+      });
+    })();
+  </script>
+
+  <!-- 預覽 -->
+  <script>
+    (() => {
+      const tbody = document.getElementById("rows");
+
+      function escapePreviewText(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      function rowToPreview(row) {
+        try {
+          const L = row.querySelector(".ruby-main").value;
+          const R = row.querySelector(".ruby-text").value;
+          const main = escapePreviewText(L);
+          const text = escapePreviewText(R);
+
+          if (L === "" && R === "") return "";
+          if (L === "") return '<ruby class="rt-only">&#x200B;<rt>' + text + "</rt></ruby>";
+          if (R === "") return main;
+          return "<ruby>" + main + "<rt>" + text + "</rt></ruby>";
+        } catch (error) {
+          return "";
+        }
+      }
+
+      function updatePreview(row) {
+        row.querySelector(".preview p").innerHTML = rowToPreview(row);
+      }
+
+      tbody.addEventListener("input", event => {
+        updatePreview(event.target.closest("tr"));
+      });
+
+      Array.from(tbody.rows).forEach(updatePreview);
+    })();
+  </script>
+
+  <!-- 下載 HTML -->
+  <script>
+    (() => {
+      const tbody = document.getElementById("rows");
+
+      function escapeHtmlText(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      function isEmptyHtmlRow(row) {
+        return row.querySelector(".ruby-main").value === "" &&
+          row.querySelector(".ruby-text").value === "";
+      }
+
+      function rowToHtml(row) {
+        try {
+          const L = row.querySelector(".ruby-main").value;
+          const R = row.querySelector(".ruby-text").value;
+          const main = escapeHtmlText(L);
+          const text = escapeHtmlText(R);
+
+          if (L === "" && R === "") return "</p>\n    <p>";
+          if (L === "") return '<ruby class="rt-only">&#x200B;<rt>' + text + "</rt></ruby>";
+          if (R === "") return main;
+          return "<ruby>" + main + "<rt>" + text + "</rt></ruby>";
+        } catch (error) {
+          return "";
+        }
+      }
+
+      function buildHtmlDocument() {
+        const rows = Array.from(tbody.rows);
+
+        while (rows.length > 0 && isEmptyHtmlRow(rows[rows.length - 1])) {
+          rows.pop();
+        }
+
+        const content = rows.map(rowToHtml).join("");
+
+        return "<!DOCTYPE html>\n<html>\n\n<head>\n" +
+          '  <meta charset="UTF-8">\n' +
+          '  <link rel="stylesheet" href="style.css">\n' +
+          "</head>\n\n" +
+          "<body>\n  <div>\n    <p>" +
+          content +
+          "</p>\n  </div>\n</body>\n\n</html>";
+      }
+
+      async function saveHtmlFile(content) {
+        if (window.showSaveFilePicker) {
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: "ruby.html",
+              types: [{ description: "HTML 檔案", accept: { "text/html": [".html"] } }]
+            });
+            const writable = await handle.createWritable();
+            await writable.write(content);
+            await writable.close();
+            return;
+          } catch (error) {
+            if (error.name === "AbortError") return;
+          }
+        }
+
+        let name = prompt("請輸入檔案名稱", "ruby");
+        if (name === null) return;
+        name = name.trim() || "ruby";
+        if (!/\.html$/i.test(name)) name += ".html";
+
+        const url = URL.createObjectURL(new Blob([content], { type: "text/html;charset=utf-8" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      document.getElementById("download-html").addEventListener("click", () => {
+        saveHtmlFile(buildHtmlDocument());
+      });
+    })();
+  </script>
+
+  <!-- 下載 Aegisub TXT -->
+  <script>
+    (() => {
+      const tbody = document.getElementById("rows");
+
+      function isEmptyAegisubRow(row) {
+        return row.querySelector(".ruby-main").value === "" &&
+          row.querySelector(".ruby-text").value === "";
+      }
+
+      function rowToAegisub(row) {
+        try {
+          const main = row.querySelector(".ruby-main").value;
+          const text = row.querySelector(".ruby-text").value;
+
+          if (main === "" && text === "") return "\n";
+          if (main === "") return "{\\k}\u200B|<" + text;
+          if (text === "") return "{\\k}" + main;
+          return "{\\k}" + main + "|<" + text;
+        } catch (error) {
+          return "";
+        }
+      }
+
+      function buildAegisubText() {
+        const rows = Array.from(tbody.rows);
+
+        while (rows.length > 0 && isEmptyAegisubRow(rows[rows.length - 1])) {
+          rows.pop();
+        }
+
+        return rows.map(rowToAegisub).join("");
+      }
+
+      async function saveAegisubFile(content) {
+        if (window.showSaveFilePicker) {
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: "aegisub_plaintext.txt",
+              types: [{ description: "文字檔案", accept: { "text/plain": [".txt"] } }]
+            });
+            const writable = await handle.createWritable();
+            await writable.write(content);
+            await writable.close();
+            return;
+          } catch (error) {
+            if (error.name === "AbortError") return;
+          }
+        }
+
+        let name = prompt("請輸入檔案名稱", "aegisub_plaintext");
+        if (name === null) return;
+        name = name.trim() || "aegisub_plaintext";
+        if (!/\.txt$/i.test(name)) name += ".txt";
+
+        const url = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      document.getElementById("download-aegisub").addEventListener("click", () => {
+        saveAegisubFile(buildAegisubText());
+      });
+    })();
+  </script>
+</body>
+
+</html>
