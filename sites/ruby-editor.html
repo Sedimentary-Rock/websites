@@ -37,6 +37,8 @@
     <br>
     <button type="button" id="download-html">Download HTML</button>
     <button type="button" id="download-aegisub">Download Aegisub TXT</button>
+    <button type="button" id="download-one-by-one">Download One by One TXT</button>
+    <button type="button" id="download-rlyrics">Download RLyrics TXT</button>
   </form>
 
   <!-- 表格操作 -->
@@ -260,6 +262,148 @@
 
       document.getElementById("download-aegisub").addEventListener("click", () => {
         saveAegisubFile(buildAegisubText());
+      });
+    })();
+  </script>
+  <!-- 下載分行輸出 TXT -->
+  <script>
+    (() => {
+      const tbody = document.getElementById("rows");
+
+      function isEmptyOneByOneRow(row) {
+        return row.querySelector(".ruby-main").value === "" &&
+          row.querySelector(".ruby-text").value === "";
+      }
+
+      function buildOneByOneText() {
+        try {
+          const rows = Array.from(tbody.rows);
+
+          while (rows.length > 0 && isEmptyOneByOneRow(rows[rows.length - 1])) {
+            rows.pop();
+          }
+          if (rows.length === 0) return "";
+
+          let output = "";
+          let mains = [];
+          let texts = [];
+
+          function addGroup() {
+            output += mains.join("") + "\n" + texts.join(" ") + "\n\n";
+            mains = [];
+            texts = [];
+          }
+
+          rows.forEach(row => {
+            if (isEmptyOneByOneRow(row)) {
+              addGroup();
+              return;
+            }
+            const main = row.querySelector(".ruby-main").value;
+            const text = row.querySelector(".ruby-text").value;
+            mains.push(main);
+            if (text !== "") texts.push(text);
+          });
+          addGroup();
+
+          return output;
+        } catch (error) {
+          return "";
+        }
+      }
+
+      async function saveOneByOneFile(content) {
+        if (window.showSaveFilePicker) {
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: "one_by_one.txt",
+              types: [{ description: "文字檔案", accept: { "text/plain": [".txt"] } }]
+            });
+            const writable = await handle.createWritable();
+            await writable.write(content);
+            await writable.close();
+            return;
+          } catch (error) {
+            if (error.name === "AbortError") return;
+          }
+        }
+
+        let name = prompt("請輸入檔案名稱", "one_by_one");
+        if (name === null) return;
+        name = name.trim() || "one_by_one";
+        if (!/\.txt$/i.test(name)) name += ".txt";
+
+        const url = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      document.getElementById("download-one-by-one").addEventListener("click", () => {
+        saveOneByOneFile(buildOneByOneText());
+      });
+    })();
+  </script>
+  <!-- 下載 RLyrics TXT -->
+  <script>
+    (() => {
+      const tbody = document.getElementById("rows");
+
+      function rowToRLyrics(row) {
+        try {
+          const main = row.querySelector(".ruby-main").value;
+          const text = row.querySelector(".ruby-text").value;
+
+          if (main === "" && text === "") return "[1]\n";
+          if (main === "") return "{　|[1]" + text + "}";
+          if (text === "") return "[1]" + main;
+          return "{" + main + "|[1]" + text + "}";
+        } catch (error) {
+          return "";
+        }
+      }
+
+      function buildRLyricsText() {
+        return Array.from(tbody.rows).map(rowToRLyrics).join("");
+      }
+
+      async function saveRLyricsFile(content) {
+        if (window.showSaveFilePicker) {
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: "RLyrics.txt",
+              types: [{ description: "文字檔案", accept: { "text/plain": [".txt"] } }]
+            });
+            const writable = await handle.createWritable();
+            await writable.write(content);
+            await writable.close();
+            return;
+          } catch (error) {
+            if (error.name === "AbortError") return;
+          }
+        }
+
+        let name = prompt("請輸入檔案名稱", "RLyrics");
+        if (name === null) return;
+        name = name.trim() || "RLyrics";
+        if (!/\.txt$/i.test(name)) name += ".txt";
+
+        const url = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      document.getElementById("download-rlyrics").addEventListener("click", () => {
+        saveRLyricsFile(buildRLyricsText());
       });
     })();
   </script>
