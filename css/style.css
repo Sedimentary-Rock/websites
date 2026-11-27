@@ -22,10 +22,10 @@ rt {
     color: var(--main-color);
 }
 
-ruby#rt-only {
+.rt-only {
     color: var(--rt-only-color);
 }
 
-ruby#rt-only rt {
+.rt-only rt {
     color: var(--main-color);
 }
